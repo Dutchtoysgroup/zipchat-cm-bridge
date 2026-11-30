@@ -413,6 +413,14 @@ Verder nodig:
   Robin uit**. Die laatste moet echt uit: anders krijgt Robin de berichten
   vóór de handover, en dan worden e-mailadres en webshop niet overgenomen
   (zie [Hoe het loopt](#hoe-het-loopt)). Na wijzigen opslaan;
+- in dezelfde regelset ("Web conversation <> HALO") **Web Conversations →
+  HALO Webconversation uit** (sinds 30 nov 2026). De vervolgberichten na een
+  live chat gaan via de adapter Web Conversations (`CM_FOLLOWUP_ADAPTER_ID`).
+  Met deze regel aan kreeg HALO ze ook en beantwoordde hij ze op de
+  achtergrond: zo'n tien losse HALO-gesprekken per maand (kanaal
+  CXWebConversations, `client_id: zipchat:…`), terwijl HALO nergens live
+  staat. De klant zag die antwoorden niet. Komen vervolgberichten na het
+  uitzetten niet meer in Robin aan, zet de regel dan terug;
 - een routingregel die naar **Agent Inbox** gaat; het `stateNameId` daarvan
   invullen als `CM_AGENT_STATE_NAME_ID`;
 - een **product token** met recht `ConversationalRouter.RouterSession_Update`.

@@ -819,3 +819,80 @@ details.ruw pre {
     display: none;
   }
 }
+
+/* ------------------------------------------------- Overstap naar Microsoft */
+
+/* Rustige info-balk: zelfde vlak als de accenten, EXIT-groen alleen voor de knop. */
+.overstap {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 24px;
+  padding: 14px 16px 14px 18px;
+  border: 1px solid var(--rand-kaart);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--tekst);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: left;
+}
+.overstap p {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+.overstap strong {
+  color: var(--accent-tekst);
+  font-weight: 650;
+}
+.overstap-acties {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+a.knop {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 13px;
+  border-radius: var(--radius-klein);
+  background: var(--primary);
+  color: var(--primary-tekst);
+  font-size: 12px;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+a.knop:hover {
+  filter: brightness(0.96);
+  text-decoration: none;
+}
+.overstap button.sluit {
+  min-height: 32px;
+  width: 32px;
+  padding: 0;
+  background: none;
+  color: var(--zacht);
+  font-size: 18px;
+  line-height: 1;
+}
+.overstap button.sluit:hover {
+  background: var(--secondary);
+  filter: none;
+}
+.los .kader.inloggen {
+  max-width: 560px;
+}
+.los .inloggen .overstap {
+  margin: 18px 0 16px;
+  flex-direction: column;
+  align-items: flex-start;
+}
+@media (max-width: 760px) {
+  .overstap {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

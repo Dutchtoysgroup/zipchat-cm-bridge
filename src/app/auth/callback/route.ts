@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { store } from "@/db";
 import { config } from "@/lib/config";
+import { easyAuthEnabled } from "@/lib/entra";
 import { mayEnter } from "@/lib/toegang";
 import {
   cookieAttrs,
@@ -31,7 +32,8 @@ export async function GET(req: Request) {
       return text(
         `Je account (${t.email}) heeft geen toegang tot het Zipchat-dashboard.\n\n` +
           `Moet je erin? Vraag een beheerder om je toegang te geven in admin (Gebruikers & toegang, kolom Zipchat).\n` +
-          `Je account-id: ${t.marketingId}\n`,
+          `Je account-id: ${t.marketingId}\n` +
+          (easyAuthEnabled() ? `\nOf log in met je Microsoft-account: ${config.sso.dashboardUrl}/auth/inloggen\n` : ""),
         403,
       );
     }

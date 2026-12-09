@@ -1,4 +1,5 @@
 import { store } from "@/db";
+import { beheerdersEmail, entraUser, isBeheerderEmail, type LoginRoute } from "./entra";
 import { readCookie, readSession, SESSION_COOKIE, ssoSecret, UUID, type SessionUser } from "./sso";
 
 /**
@@ -11,6 +12,10 @@ import { readCookie, readSession, SESSION_COOKIE, ssoSecret, UUID, type SessionU
  *
  * Bij elk verzoek opnieuw gelezen: wie in admin wordt uitgezet, is er bij het
  * volgende verzoek uit, ook met een sessiecookie dat nog geldig is.
+ *
+ * Dit alles geldt alleen voor de oude route (Marketing-account via admin). Wie
+ * met Microsoft inlogt, mag erin zodra Entra hem doorlaat: de groep
+ * Zipchat-Bridge-Access is daar al gecontroleerd (entra.ts).
  */
 
 export function fixedAccess(): Set<string> {
@@ -36,6 +41,32 @@ export async function currentUser(cookieHeader: string | null): Promise<SessionU
   return (await mayEnter(s.id)) ? s : null;
 }
 
+export type Identity = { name: string; email: string; route: LoginRoute };
+
+/**
+ * Wie dit verzoek doet: eerst de Entra-identiteit (alleen als Easy Auth aanstaat),
+ * anders de sessie van de oude route als die er nog in mag. Wie allebei heeft,
+ * telt als Entra-gebruiker: die is al overgestapt.
+ */
+export async function currentIdentity(headers: Pick<Headers, "get">): Promise<Identity | null> {
+  const e = entraUser(headers);
+  if (e) return { name: e.name, email: e.email, route: "entra" };
+  const s = await currentUser(headers.get("cookie"));
+  return s ? { name: s.name, email: s.email, route: "oud" } : null;
+}
+
+/**
+ * Mag deze persoon de toegangstabel beheren? Op de oude manier wie er via
+ * VASTE_TOEGANG of de tabel in mag (Marketing-id), en op e-mailadres wie in
+ * BEHEERDERS_EMAIL staat. Dat laatste is voor wie niet meer met een
+ * Marketing-account komt; een Entra-identiteit alleen is niet genoeg, want
+ * die heeft iedereen in de groep.
+ */
+export async function mayManage(actor: { id: string; email: string }): Promise<boolean> {
+  if (isBeheerderEmail(actor.email)) return true;
+  return UUID.test(actor.id) && mayEnter(actor.id);
+}
+
 /* ------------------------------------------------- Beheer vanuit admin */
 
 type Result = { status: number; json: unknown };
@@ -50,7 +81,10 @@ export async function runAction(actor: { id: string; name: string }, input: Reco
   const fixed = fixedAccess();
   switch (input.action) {
     case "toegang.lijst":
-      return { status: 200, json: { vast: [...fixed].sort(), extra: await store.listAccess() } };
+      return {
+        status: 200,
+        json: { vast: [...fixed].sort(), extra: await store.listAccess(), beheerdersEmail: [...beheerdersEmail()].sort() },
+      };
 
     case "toegang.zet": {
       if (typeof input.id !== "string" || !UUID.test(input.id)) return refuse(400, "id moet een Marketing-account-id zijn");

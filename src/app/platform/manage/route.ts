@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mayEnter, runAction } from "@/lib/toegang";
+import { mayManage, runAction } from "@/lib/toegang";
 import { ssoSecret, verifyPlatform, MIN_SSO_SECRET } from "@/lib/sso";
 
 export const dynamic = "force-dynamic";
@@ -12,8 +12,9 @@ const refuse = (status: number, error: string) => NextResponse.json({ error }, {
  * Beheer vanuit het platformdashboard (admin.dashboard-exit.com), server-
  * naar-server en zonder cookie: admin stuurt elke actie ondertekend in
  * X-DTG-Platform (zie src/lib/sso.ts). Admin zegt alleen wie er vraagt; de
- * bridge toetst zelf of die persoon toegang heeft, met dezelfde lijst als de
- * aanmelding. De rol uit admin telt niet.
+ * bridge toetst zelf of die persoon mag beheren (toegang.ts, mayManage): met
+ * dezelfde lijst als de oude aanmelding (Marketing-id), of op e-mailadres via
+ * BEHEERDERS_EMAIL voor wie met Microsoft komt. De rol uit admin telt niet.
  */
 export async function POST(req: Request) {
   const secret = ssoSecret();
@@ -33,8 +34,8 @@ export async function POST(req: Request) {
     return refuse(401, "Niet geautoriseerd");
   }
   const id = actor.id.toLowerCase();
-  if (!(await mayEnter(id))) {
-    console.warn(`Beheer vanuit admin geweigerd voor ${actor.email}: geen toegang`);
+  if (!(await mayManage({ id, email: actor.email }))) {
+    console.warn(`Beheer vanuit admin geweigerd voor ${actor.email}: geen beheerrecht`);
     return refuse(403, "Je account heeft geen toegang tot het Zipchat-dashboard.");
   }
   if (!req.headers.get("content-type")?.includes("application/json")) return refuse(415, "Alleen JSON.");

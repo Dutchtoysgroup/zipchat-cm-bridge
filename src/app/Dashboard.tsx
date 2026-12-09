@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import OverstapMelding from "@/components/OverstapMelding";
 
 type Health = {
   mockMode: boolean;
@@ -127,7 +128,17 @@ const DIRECTION_LABEL: Record<string, string> = {
   internal: "Intern",
 };
 
-export default function Dashboard({ user }: { user: string | null }) {
+export default function Dashboard({
+  user,
+  entraLogoutHref,
+  microsoftLoginHref,
+}: {
+  user: string | null;
+  /** Gezet als de sessie via Microsoft kwam: afmelden gaat dan ook langs Easy Auth. */
+  entraLogoutHref: string | null;
+  /** Gezet als de overstapmelding getoond moet worden (oude route, tot OUDE_LOGIN_TOT). */
+  microsoftLoginHref: string | null;
+}) {
   const [health, setHealth] = useState<Health | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [events, setEvents] = useState<Ev[]>([]);
@@ -272,6 +283,12 @@ export default function Dashboard({ user }: { user: string | null }) {
   async function logout() {
     await fetch("/auth/logout", { method: "POST" });
     if (timer.current) clearInterval(timer.current);
+    // Via Microsoft binnengekomen: ook de Easy Auth-sessie beëindigen, anders
+    // ben je bij de volgende klik meteen weer binnen.
+    if (entraLogoutHref) {
+      window.location.href = entraLogoutHref;
+      return;
+    }
     setLoggedOut(true);
   }
 
@@ -283,7 +300,7 @@ export default function Dashboard({ user }: { user: string | null }) {
           <h2>Je bent afgemeld</h2>
           <p className="uitleg">Je aanmelding bij het platformdashboard blijft staan.</p>
           <p style={{ margin: "18px 0 0" }}>
-            <a href="/auth/login">Opnieuw aanmelden</a>
+            <a href="/">Opnieuw aanmelden</a>
           </p>
         </div>
       </div>
@@ -397,6 +414,7 @@ export default function Dashboard({ user }: { user: string | null }) {
         </header>
 
         <main id="inhoud">
+          {microsoftLoginHref && <OverstapMelding loginHref={microsoftLoginHref} />}
           <div className="paginakop">
             <div>
               <p className="bovenlabel">Zipchat · Doorzetten naar MSC</p>

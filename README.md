@@ -366,6 +366,46 @@ Sinds 20 oktober 2026; daarvoor één gedeeld Basic-auth-wachtwoord.
 * **Afmelden** wist alleen de sessie van de bridge; de aanmelding bij admin
   blijft staan.
 
+### Inloggen met Microsoft (overstap, december 2026)
+
+Gedeelde regels: `dtg-data-platform`, `docs/entra-login-migratie.md`. Tot en met
+16 december werken beide routes; per 17 december logt iedereen in met Microsoft.
+
+* **Easy Auth** op `dtg-zipchat-cm-bridge-weu`, Entra-app *Zipchat Bridge Login*
+  met "toewijzing vereist" en groep `Zipchat-Bridge-Access`. Tot 17-12 in modus
+  `optioneel` (`python3 infra/entra/easyauth.py zipchat optioneel` in
+  `dtg-data-platform`), daarna `verplicht`.
+* **Identiteit** uit `X-MS-CLIENT-PRINCIPAL` (`src/lib/entra.ts`), en alleen als
+  App Service `WEBSITE_AUTH_ENABLED=True` zet; anders is die kop te vervalsen
+  en telt hij niet. Een geldige identiteit = toegang: de groep heeft Entra al
+  gecontroleerd. `VASTE_TOEGANG` en de tabel `toegang` gelden alleen nog voor
+  de oude route. Wie allebei heeft, telt als Entra-gebruiker.
+* **Inlogpagina** `/auth/inloggen`: met Easy Auth aan gaat wie niet is aangemeld
+  daarheen, met de knop **Inloggen met Microsoft**
+  (`/.auth/login/aad?post_login_redirect_uri=…`) en de oude route via admin.
+  Zonder Easy Auth gaat iedereen rechtstreeks naar `/auth/login`, zoals vroeger.
+* **Afmelden** van een Entra-sessie gaat ook langs
+  `/.auth/logout?post_logout_redirect_uri=/`.
+* **Melding** bovenin voor wie via de oude route binnenkwam, en op de
+  inlogpagina; wegklikbaar voor de sessie. Tot en met app setting
+  `OUDE_LOGIN_TOT` (ISO-datum, standaard `2026-12-17`), en alleen met Easy Auth
+  aan, want anders werkt de knop erin niet.
+* **Beheer van de toegangstabel** (`toegang.lijst`/`toegang.zet` uit admin):
+  wie er via de oude route in mag (Marketing-id in `VASTE_TOEGANG` of de
+  tabel), of wie op e-mailadres in app setting `BEHEERDERS_EMAIL` staat
+  (kommagescheiden, hoofdletterongevoelig, standaard
+  `sdijk@dutchtoysgroup.com`). Een Entra-identiteit alleen geeft geen
+  beheerrecht. Roberts twee adressen tellen als één.
+* **Geen "Bekijk als"**: de bridge heeft geen eigen rollen.
+
+**Open houden als Easy Auth op `verplicht` gaat** (`open_paden` voor `zipchat`
+in `infra/entra/dashboards.json`): `/api/cm/*` (CM-webhook, -event, -handover),
+`/api/zipchat/*` (Zipchat-tools), `/api/poll` (Logic App en de pollketting,
+die zichzelf aanroept), `/platform/*` (beheer vanuit admin, server-naar-server)
+en de statische bestanden `/_next/*`, `/fonts/*`, `/favicon.ico`,
+`/exit-logo.svg`. `/api/health` hoeft niet: dat voedt alleen het dashboard en
+staat achter de aanmelding (App Service heeft geen health check ingesteld).
+
 ### Geheimen
 
 Een ontbrekend geheim zet nooit iets open: het endpoint weigert dan elke

@@ -108,16 +108,25 @@ export function isBeheerderEmail(email: string | null | undefined, env: Record<s
 
 export const DEFAULT_OUDE_LOGIN_TOT = "2026-12-17";
 
-/** De laatste dag van de oude route (app setting OUDE_LOGIN_TOT, ISO-datum). */
+/** Vanaf deze dag (00:00 Nederlandse tijd) is de oude route dicht (app setting OUDE_LOGIN_TOT, ISO-datum). */
 export function oudeLoginTot(env: Record<string, string | undefined> = process.env): string {
   const v = env.OUDE_LOGIN_TOT?.trim().slice(0, 10);
   return v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : DEFAULT_OUDE_LOGIN_TOT;
 }
 
-/** Tot en met OUDE_LOGIN_TOT (Nederlandse tijd) de melding tonen, daarna niet meer. */
+/** Tot OUDE_LOGIN_TOT (Nederlandse tijd) de melding tonen, vanaf die dag niet meer. */
 export function showSwitchNotice(now = new Date(), env: Record<string, string | undefined> = process.env): boolean {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(now);
-  return today <= oudeLoginTot(env);
+  return today < oudeLoginTot(env);
+}
+
+/**
+ * Werkt de oude route (via admin, en de sessies daaruit) nog? Vanaf
+ * OUDE_LOGIN_TOT niet meer. Zonder Easy Auth blijft hij open, anders kan er
+ * niemand meer in.
+ */
+export function oldLoginOpen(now = new Date(), env: Record<string, string | undefined> = process.env): boolean {
+  return !easyAuthEnabled(env) || showSwitchNotice(now, env);
 }
 
 /* ----------------------------------------------------------- Adressen */

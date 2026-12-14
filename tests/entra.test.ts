@@ -5,6 +5,7 @@ import {
   entraUser,
   isBeheerderEmail,
   microsoftLoginHref,
+  oldLoginOpen,
   oudeLoginTot,
   safeNext,
   showSwitchNotice,
@@ -128,12 +129,17 @@ describe("currentIdentity", () => {
 });
 
 describe("overstapmelding", () => {
-  it("staat tot en met OUDE_LOGIN_TOT aan, in Nederlandse tijd", () => {
+  it("staat tot OUDE_LOGIN_TOT aan, in Nederlandse tijd", () => {
     expect(oudeLoginTot({})).toBe("2026-12-17");
     expect(oudeLoginTot({ OUDE_LOGIN_TOT: "onzin" })).toBe("2026-12-17");
     expect(showSwitchNotice(new Date("2026-12-09T10:00:00Z"), {})).toBe(true);
-    expect(showSwitchNotice(new Date("2026-12-17T22:30:00Z"), {})).toBe(true);
-    expect(showSwitchNotice(new Date("2026-12-17T23:30:00Z"), {})).toBe(false);
+    expect(showSwitchNotice(new Date("2026-12-16T22:30:00Z"), {})).toBe(true);
+    expect(showSwitchNotice(new Date("2026-12-16T23:30:00Z"), {})).toBe(false);
+    // De oude route sluit op hetzelfde moment, maar alleen als Easy Auth aanstaat.
+    const aan = { WEBSITE_AUTH_ENABLED: "True" };
+    expect(oldLoginOpen(new Date("2026-12-16T22:30:00Z"), aan)).toBe(true);
+    expect(oldLoginOpen(new Date("2026-12-16T23:30:00Z"), aan)).toBe(false);
+    expect(oldLoginOpen(new Date("2026-12-20T12:00:00Z"), {})).toBe(true);
     expect(showSwitchNotice(new Date("2026-12-09T10:00:00Z"), { OUDE_LOGIN_TOT: "2026-12-01" })).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { store } from "@/db";
 import { config } from "@/lib/config";
-import { easyAuthEnabled } from "@/lib/entra";
+import { easyAuthEnabled, oldLoginOpen } from "@/lib/entra";
 import { mayEnter } from "@/lib/toegang";
 import {
   cookieAttrs,
@@ -22,6 +22,7 @@ function text(body: string, status: number) {
 }
 
 export async function GET(req: Request) {
+  if (!oldLoginOpen()) return NextResponse.redirect(`${config.sso.dashboardUrl}/auth/inloggen`, 302);
   try {
     const ticket = new URL(req.url).searchParams.get("ticket") ?? "";
     const t = verifyTicket(ssoSecret(), ticket, readCookie(req.headers.get("cookie"), STATE_COOKIE));

@@ -1,5 +1,5 @@
 import { store } from "@/db";
-import { beheerdersEmail, entraUser, isBeheerderEmail, type LoginRoute } from "./entra";
+import { beheerdersEmail, entraUser, isBeheerderEmail, oldLoginOpen, type LoginRoute } from "./entra";
 import { readCookie, readSession, SESSION_COOKIE, ssoSecret, UUID, type SessionUser } from "./sso";
 
 /**
@@ -51,6 +51,8 @@ export type Identity = { name: string; email: string; route: LoginRoute };
 export async function currentIdentity(headers: Pick<Headers, "get">): Promise<Identity | null> {
   const e = entraUser(headers);
   if (e) return { name: e.name, email: e.email, route: "entra" };
+  // Vanaf OUDE_LOGIN_TOT telt ook een nog lopende sessie van de oude route niet meer.
+  if (!oldLoginOpen()) return null;
   const s = await currentUser(headers.get("cookie"));
   return s ? { name: s.name, email: s.email, route: "oud" } : null;
 }

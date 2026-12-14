@@ -387,9 +387,13 @@ Gedeelde regels: `dtg-data-platform`, `docs/entra-login-migratie.md`. Tot en met
 * **Afmelden** van een Entra-sessie gaat ook langs
   `/.auth/logout?post_logout_redirect_uri=/`.
 * **Melding** bovenin voor wie via de oude route binnenkwam, en op de
-  inlogpagina; wegklikbaar voor de sessie. Tot en met app setting
-  `OUDE_LOGIN_TOT` (ISO-datum, standaard `2026-12-17`), en alleen met Easy Auth
-  aan, want anders werkt de knop erin niet.
+  inlogpagina; wegklikbaar voor de sessie. Tot app setting `OUDE_LOGIN_TOT`
+  (ISO-datum, standaard `2026-12-17`), en alleen met Easy Auth aan, want anders
+  werkt de knop erin niet.
+* **Einde oude route**: vanaf `OUDE_LOGIN_TOT`, 00:00 Nederlandse tijd, sturen
+  `/auth/login` en `/auth/callback` door naar `/auth/inloggen` (alleen
+  Microsoft) en telt een lopende oude sessie niet meer (`oldLoginOpen()`).
+  Uitstellen = de app setting verzetten. Zonder Easy Auth blijft de route open.
 * **Beheer van de toegangstabel** (`toegang.lijst`/`toegang.zet` uit admin):
   wie er via de oude route in mag (Marketing-id in `VASTE_TOEGANG` of de
   tabel), of wie op e-mailadres in app setting `BEHEERDERS_EMAIL` staat

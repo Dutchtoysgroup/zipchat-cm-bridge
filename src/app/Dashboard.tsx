@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ConceptView from "@/components/ConceptView";
 import OverstapMelding from "@/components/OverstapMelding";
 
 type Health = {
@@ -44,7 +45,7 @@ type Ev = {
   createdAt: string;
 };
 
-type View = "overzicht" | "gesprekken" | "logboek" | "testen";
+type View = "overzicht" | "gesprekken" | "logboek" | "testen" | "concepten";
 
 const VIEWS: { key: View; label: string; icon: React.ReactNode }[] = [
   {
@@ -76,6 +77,13 @@ const VIEWS: { key: View; label: string; icon: React.ReactNode }[] = [
   },
 ];
 
+/** Tweede onderdeel in de zijbalk, met een eigen kopje. */
+const CONCEPT_VIEW: { key: View; label: string; icon: React.ReactNode } = {
+  key: "concepten",
+  label: "In Agent Inbox",
+  icon: <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />,
+};
+
 const KOP: Record<View, { titel: string; sub: string }> = {
   overzicht: {
     titel: "Doorzetten naar een medewerker",
@@ -88,6 +96,10 @@ const KOP: Record<View, { titel: string; sub: string }> = {
   logboek: {
     titel: "Logboek",
     sub: "Alles wat over de brug gaat, nieuwste eerst. Regels ouder dan 90 dagen worden opgeschoond.",
+  },
+  concepten: {
+    titel: "Conceptantwoorden",
+    sub: "Een zijpaneel in Agent Inbox met een AI-concept voor het laatste bericht van de klant, in de taal van de klant. Niets wordt verstuurd: de medewerker kopieert, past aan en verstuurt zelf.",
   },
   testen: {
     titel: "Testen",
@@ -116,7 +128,7 @@ function initials(name: string) {
 
 function viewFromHash(): View {
   const h = typeof window === "undefined" ? "" : window.location.hash.slice(1);
-  return VIEWS.some((v) => v.key === h) ? (h as View) : "overzicht";
+  return VIEWS.some((v) => v.key === h) || h === CONCEPT_VIEW.key ? (h as View) : "overzicht";
 }
 
 const DIRECTION_LABEL: Record<string, string> = {
@@ -389,6 +401,13 @@ export default function Dashboard({
             </a>
           ))}
         </nav>
+        <div className="nav-label">Conceptantwoorden</div>
+        <nav aria-label="Conceptantwoorden">
+          <a href={`#${CONCEPT_VIEW.key}`} aria-current={view === CONCEPT_VIEW.key ? "page" : undefined}>
+            <Icon>{CONCEPT_VIEW.icon}</Icon>
+            {CONCEPT_VIEW.label}
+          </a>
+        </nav>
         <div className="zij-voet">
           <strong>EXIT Toys</strong>De Zipchat-assistent op de webshops
         </div>
@@ -417,7 +436,7 @@ export default function Dashboard({
           {microsoftLoginHref && <OverstapMelding loginHref={microsoftLoginHref} />}
           <div className="paginakop">
             <div>
-              <p className="bovenlabel">Zipchat · Doorzetten naar MSC</p>
+              <p className="bovenlabel">Zipchat · {view === "concepten" ? "Conceptantwoorden" : "Doorzetten naar MSC"}</p>
               <h1>{kop.titel}</h1>
               <p className="sub">{kop.sub}</p>
             </div>
@@ -690,6 +709,8 @@ export default function Dashboard({
               )}
             </section>
           )}
+
+          {view === "concepten" && <ConceptView />}
 
           {view === "testen" && (
             <>

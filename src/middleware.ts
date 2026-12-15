@@ -21,7 +21,14 @@ import { currentIdentity } from "@/lib/toegang";
  * Als Easy Auth op "verplicht" gaat, moeten deze paden daar ook open blijven
  * (open_paden in dtg-data-platform, infra/entra/dashboards.json; zie README).
  */
-const MACHINE_PATHS = ["/api/cm/", "/api/zipchat/", "/api/poll", "/platform/"];
+const MACHINE_PATHS = ["/api/cm/", "/api/zipchat/", "/api/poll", "/platform/", "/api/panel/"];
+
+/**
+ * De kopieerpagina van een conceptantwoord: Agent Inbox linkt erheen met een
+ * ondertekend token (src/lib/concept.ts). Medewerkers van de klantenservice
+ * hoeven dus geen toegang tot het dashboard te hebben.
+ */
+const SIGNED_PATHS = ["/concept/"];
 
 /**
  * Openbare bestanden: de JS en CSS van Next, de lettertypen en het logo (ook
@@ -47,6 +54,7 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(`${appConfig.sso.dashboardUrl}${pathname}${search}`, 302);
   }
   if (pathname.startsWith("/auth/")) return NextResponse.next();
+  if (SIGNED_PATHS.some((p) => pathname.startsWith(p))) return NextResponse.next();
 
   // Een kop die de browser zelf meestuurt, telt nooit.
   const headers = new Headers(req.headers);

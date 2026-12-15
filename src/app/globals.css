@@ -896,3 +896,67 @@ a.knop:hover {
     align-items: flex-start;
   }
 }
+
+/* ------------------------------------------------- Conceptantwoord (kopieerpagina) */
+
+.los .kader.concept-kaart {
+  max-width: 720px;
+  width: 100%;
+  text-align: left;
+}
+.concept-tekst {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 16px 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--rand-kaart);
+  border-radius: var(--radius-klein);
+  background: var(--bg);
+  color: var(--tekst);
+  line-height: 1.6;
+  resize: vertical;
+}
+.concept-rij {
+  align-items: center;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------- Conceptantwoorden (dashboard) */
+
+.concept-instellingen {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 20px;
+  margin: 0;
+}
+.concept-instellingen dt {
+  color: var(--zacht);
+}
+.concept-instellingen dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.concept-proef {
+  margin-top: 18px;
+}
+.concept-proef pre {
+  white-space: pre-wrap;
+  font: inherit;
+  line-height: 1.6;
+  margin: 8px 0 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-klein);
+  background: var(--bg);
+  border: 1px solid var(--rand-kaart);
+}
+.zijbalk nav + .nav-label {
+  margin-top: 18px;
+}

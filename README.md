@@ -319,12 +319,16 @@ Wil je lokaal een echte database, zet dan `DATABASE_URL` op een eigen Postgres
 | `GET /api/health` | dashboard | configuratie- en statuscheck |
 | `GET /api/sessions` · `GET /api/events` | dashboard | data |
 | `POST /api/test` | dashboard | testknoppen |
+| `GET /api/panel/concept` · `GET /api/panel/concept/details` | Custom Panel in Agent Inbox | conceptantwoord (zie [Conceptantwoorden](#conceptantwoorden-in-agent-inbox)) |
+| `GET /concept/{token}` | medewerker, via de link in het paneel | kopieerpagina, ondertekende link |
+| `GET` · `POST /api/concept` | dashboard | instellingen en proef van de conceptantwoorden |
 
 Beveiliging in twee lagen:
 
-- **Machine-endpoints** (`/api/cm/*`, `/api/zipchat/*`, `/api/poll`) staan open
+- **Machine-endpoints** (`/api/cm/*`, `/api/zipchat/*`, `/api/poll`, `/api/panel/*`) staan open
   voor het internet, maar verwachten een gedeeld geheim in een header:
-  `X-Bridge-Secret` voor Zipchat, `X-Bridge-Token` voor CM, en `CRON_SECRET`
+  `X-Bridge-Secret` voor Zipchat, `X-Bridge-Token` voor CM (en `PANEL_SECRET` voor het
+  Custom Panel), en `CRON_SECRET`
   (als `Authorization: Bearer`) voor de poller. Die geheimen verzin je zelf — je krijgt ze niet
   van CM of Zipchat; je genereert een willekeurige string en zet dezelfde waarde
   aan beide kanten neer.
@@ -718,6 +722,70 @@ klant kiest bestelling  →  POST /api/zipchat/order {email, code, order_id, inf
   op alle landenbots, met de variabelen `EXIT_BRIDGE_URL` (`…/api/zipchat`) en
   `MSC_BRIDGE_SECRET`. De tracking-, retour- en klachtskills zijn de terugval en
   gebruiken dezelfde twee variabelen.
+
+## Conceptantwoorden in Agent Inbox
+
+Sinds 15 december 2026. Naast het bestelpaneel staat in Agent Inbox een
+**Custom Panel "Conceptantwoord"**: een concept voor het laatste bericht van de
+klant, geschreven door Claude (Anthropic), in de taal van de klant. Er wordt
+niets verstuurd. De medewerker klikt op het item, kiest *Open met
+kopieerknop*, past het concept aan en kopieert het naar Agent Inbox.
+
+Zo werkt het (`src/lib/concept.ts`):
+
+1. Agent Inbox roept bij het openen van een gesprek de lijst-URL aan met het
+   e-mailadres van de klant (`$EmailAddress`). Een gesprek-id geeft het Custom
+   Panel niet mee.
+2. De bridge haalt de gesprekken van dat adres op via de API van Agent Inbox
+   (`POST https://api.robinhq.com/conversations`, `src/lib/robinApi.ts`) en
+   neemt het open gesprek met het recentste bericht; is er geen open gesprek,
+   het recentste. Heeft de klant twee open gesprekken, dan kan het concept dus
+   over het andere gaan. Het onderwerp staat erbij.
+3. Is het laatste bericht (interne notities tellen niet) van de klant, dan
+   schrijft Claude een concept. Is het van EXIT Toys, dan blijft het paneel
+   leeg.
+4. Het paneel wacht `CONCEPT_WAIT_MS` (standaard 6 s). Duurt het langer, dan
+   staat er "wordt geschreven" en maakt de bridge het op de achtergrond af;
+   bij de volgende keer openen staat het er.
+
+Concepten staan alleen in het geheugen van de App Service, 24 uur, per gesprek
+en laatste bericht. Na een herstart worden ze opnieuw geschreven; er gaat
+niets in de database. Het id van het paneelitem en de kopieerlink zijn een
+ondertekend token (e-mailadres en gesprek, 24 uur geldig): de kopieerpagina
+werkt zonder aanmelding op het dashboard, en niemand kan zelf een link voor
+een ander adres maken.
+
+Wat Claude meekrijgt: webshop, onderwerp, kanaal, gekoppelde bestelnummers en
+de laatste 20 berichten, met interne notities als context (die citeert hij
+niet). Hij verzint geen orderstatus, levertijden of vergoedingen; wat de
+medewerker moet opzoeken, staat als `[plaatshouder]` in het concept. Model:
+`ANTHROPIC_MODEL`, standaard `claude-opus-5-5`, met de server-side fallback van
+Anthropic voor het geval het model weigert.
+
+**Instellen** (in het dashboard onder *Conceptantwoorden › In Agent Inbox* staan
+de URL's en wat er nog ontbreekt):
+
+| App setting | Wat |
+|---|---|
+| `ANTHROPIC_API_KEY` | API-sleutel van Anthropic |
+| `ROBIN_API_KEY` · `ROBIN_API_SECRET` | API key en secret van Agent Inbox, uit te geven door CM-support; Basic auth |
+| `PANEL_SECRET` | zelf verzonnen; valt terug op `CM_WEBHOOK_SECRET` |
+| `ANTHROPIC_MODEL` · `CONCEPT_WAIT_MS` · `ROBIN_API_BASE_URL` | optioneel |
+
+In Agent Inbox: Instellingen › Integraties › Custom panel › Toevoegen.
+
+| Veld | Waarde |
+|---|---|
+| Naam | Conceptantwoord |
+| Lijst-URL | `https://zipchat.dashboard-exit.com/api/panel/concept?email=$EmailAddress` |
+| Details-URL | `https://zipchat.dashboard-exit.com/api/panel/concept/details?id=$id` |
+| Header | `X-Bridge-Token` = de waarde van `PANEL_SECRET` |
+| Webshops | waar het paneel moet verschijnen |
+
+Het paneelformaat komt uit
+[de documentatie van CM](https://developers.cm.com/mobile-service-cloud/docs/custom-panel):
+lijst `{ data: [{ id, ... }] }`, details `{ data: [{ display_as: "details", data }] }`.
+Tekst gaat ge-escapet het paneel in; regeleinden als `<br>`.
 
 ## Samenwerkingsaanvragen naar marketing
 

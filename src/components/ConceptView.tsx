@@ -78,7 +78,7 @@ export default function ConceptView() {
           <table>
             <tbody>
               {rij("ANTHROPIC_API_KEY", s?.anthropic, `Claude schrijft het concept, model ${s?.model ?? "…"}.`)}
-              {rij("ROBIN_API_KEY + ROBIN_API_SECRET", s?.robinApi, "Om het gesprek uit Agent Inbox te lezen. Uit te geven door CM-support.")}
+              {rij("ROBIN_API_KEY + ROBIN_API_SECRET", s?.robinApi, "Om het gesprek uit Agent Inbox te lezen. Van een Dynamische API in Agent Inbox (Instellingen › Integraties).")}
               {rij(
                 "PANEL_SECRET",
                 s?.panelSecret,

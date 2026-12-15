@@ -768,11 +768,14 @@ de URL's en wat er nog ontbreekt):
 | App setting | Wat |
 |---|---|
 | `ANTHROPIC_API_KEY` | API-sleutel van Anthropic |
-| `ROBIN_API_KEY` · `ROBIN_API_SECRET` | API key en secret van Agent Inbox, uit te geven door CM-support; Basic auth |
+| `ROBIN_API_KEY` · `ROBIN_API_SECRET` | API key en secret van een Dynamische API in Agent Inbox (Instellingen › Integraties › Dynamische API's; endpoints en headers leeg laten); Basic auth, werkt sinds 15 december 2026 |
 | `PANEL_SECRET` | zelf verzonnen; valt terug op `CM_WEBHOOK_SECRET` |
 | `ANTHROPIC_MODEL` · `CONCEPT_WAIT_MS` · `ROBIN_API_BASE_URL` | optioneel |
 
-In Agent Inbox: Instellingen › Integraties › Custom panel › Toevoegen.
+In Agent Inbox: Instellingen › Integraties › Custom panel › Toevoegen. In ons
+account staat die optie niet (alleen *Dynamische API's* en *SMTP Servers*):
+CM-support moet hem aanzetten. Tot die tijd maak je een concept op het
+dashboard, onder *Conceptantwoorden*, met het e-mailadres van de klant.
 
 | Veld | Waarde |
 |---|---|
@@ -786,6 +789,16 @@ Het paneelformaat komt uit
 [de documentatie van CM](https://developers.cm.com/mobile-service-cloud/docs/custom-panel):
 lijst `{ data: [{ id, ... }] }`, details `{ data: [{ display_as: "details", data }] }`.
 Tekst gaat ge-escapet het paneel in; regeleinden als `<br>`.
+
+Wat de API van Agent Inbox wel en niet kan (getest 15 december 2026):
+
+- Zoeken op `emailAddress` werkt en geeft de gesprekken met alle berichten.
+  Waarden: `state` `Archived`/`Open`/…, `sender.type` `Relation` (klant),
+  `User` of `ExternalCollaborationUser`, `scope` `External`/`Internal`, tijden
+  zonder tijdzone.
+- Zonder zoekveld komen de gesprekken van **oud naar nieuw** (2018 eerst), 20
+  per keer, en een grote `skip` geeft een 500. Een lijst van alle open
+  gesprekken (een werklijst zonder e-mailadres) kan dus niet via deze API.
 
 ## Samenwerkingsaanvragen naar marketing
 

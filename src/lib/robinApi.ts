@@ -7,7 +7,7 @@ import { requestJson, type ApiResult } from "./http";
  * `emailAddress` (of `conversationId`, `orderNumber`), en terug
  * `{ conversations: [...] }`, elk met de berichten erin.
  *
- * Aanmelden met de API key en API secret die CM-support uitgeeft
+ * Aanmelden met de API key en API secret van een Dynamische API in Agent Inbox
  * (ROBIN_API_KEY / ROBIN_API_SECRET), als Basic auth. Limiet: 3 per seconde,
  * 180 per minuut.
  */

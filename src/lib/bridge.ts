@@ -20,6 +20,8 @@ export type EscalateInput = {
   reason?: string | null;
   channel?: Channel;
   chatId?: string;
+  /** Alleen het testpaneel, achter de aanmelding: elk gesprek mag, ook met een testadres. */
+  skipOwnerCheck?: boolean;
 };
 
 export type EscalateResult = {
@@ -136,6 +138,26 @@ export async function escalate(input: EscalateInput): Promise<EscalateResult> {
       summary: `${conv.error} — gesprek wordt op e-mailadres gezocht`,
       payload: { conversationId },
     });
+  }
+
+  // De bridge controleert het id zelf: alleen een gesprek waarin dit
+  // e-mailadres voorkomt, gaat mee naar het ticket.
+  if (
+    conversationId &&
+    !input.skipOwnerCheck &&
+    conv.data?.messages?.length &&
+    !zipchat.belongsToEmail(conv.data, input.email ?? "")
+  ) {
+    await store.logEvent({
+      direction: "zipchat->bridge",
+      kind: "escalate.conversation_mismatch",
+      ok: false,
+      summary: `E-mailadres ${input.email} komt niet voor in gesprek ${conversationId} — gesprek wordt op e-mailadres gezocht`,
+      payload: { chatId, conversationId },
+    });
+    conversationId = undefined;
+    hasConversation = false;
+    conv = { ok: true, status: 0, data: null };
   }
 
   // Gaf de assistent geen of een verkeerd gespreks-id mee, of zijn er geen

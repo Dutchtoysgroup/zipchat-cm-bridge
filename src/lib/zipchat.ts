@@ -59,7 +59,7 @@ export async function getConversation(
   const q = new URLSearchParams({ message_per_page: "200" });
   if (opts.sinceIso) q.set("message_created_at_since", opts.sinceIso);
   const res = await requestJson<ZipchatConversation | { conversation: ZipchatConversation }>(
-    `${chatBase(opts.chatId)}/conversations/${conversationId}?${q}`,
+    `${chatBase(opts.chatId)}/conversations/${encodeURIComponent(conversationId)}?${q}`,
     { method: "GET", headers: headers() },
   );
   return { ...res, data: unwrapConversation(res.data) };
@@ -88,7 +88,7 @@ export async function setAssignment(
   chatId?: string,
 ): Promise<ApiResult<unknown>> {
   if (config.mockZipchat) return mock({ assignee_id: assigneeId });
-  return requestJson(`${chatBase(chatId)}/conversations/${conversationId}/assignment`, {
+  return requestJson(`${chatBase(chatId)}/conversations/${encodeURIComponent(conversationId)}/assignment`, {
     method: "PATCH",
     headers: headers(),
     body: JSON.stringify({ assignee_id: assigneeId }),
@@ -105,7 +105,7 @@ export async function sendManualReply(
   const senderId = opts.senderId ?? Number(config.zipchat.senderId);
   const body: Record<string, unknown> = { message };
   if (Number.isFinite(senderId)) body.sender_id = senderId;
-  return requestJson(`${chatBase(opts.chatId)}/conversations/${conversationId}/messages`, {
+  return requestJson(`${chatBase(opts.chatId)}/conversations/${encodeURIComponent(conversationId)}/messages`, {
     method: "POST",
     headers: headers(),
     body: JSON.stringify(body),
@@ -119,7 +119,7 @@ export async function setEscalation(
   chatId?: string,
 ): Promise<ApiResult<unknown>> {
   if (config.mockZipchat) return mock({ resolved });
-  return requestJson(`${chatBase(chatId)}/conversations/${conversationId}/escalation`, {
+  return requestJson(`${chatBase(chatId)}/conversations/${encodeURIComponent(conversationId)}/escalation`, {
     method: "PATCH",
     headers: headers(),
     body: JSON.stringify({ resolved }),
@@ -195,6 +195,22 @@ export function formatTranscript(messages: ZipchatMessage[] = []): string {
     // Lege regel tussen elke beurt: in Robin is het ticket platte tekst en
     // zonder witruimte loopt het hele gesprek als één blok in elkaar over.
     .join("\n\n");
+}
+
+/**
+ * Hoort dit gesprek bij dit e-mailadres? De klant typt zijn adres altijd in de
+ * chat (de skill vraagt erom), dus het staat als lead of in een bericht.
+ * Berichten van de assistent tellen mee: die herhaalt het adres soms netjes
+ * geschreven. Het moet het hele adres zijn, geen deel van een langer adres.
+ */
+export function belongsToEmail(conversation: ZipchatConversation, email: string): boolean {
+  if (config.mockZipchat) return true;
+  const needle = email.trim().toLowerCase();
+  if (!needle) return false;
+  if (conversation.lead?.email?.trim().toLowerCase() === needle) return true;
+  const literal = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const whole = new RegExp(`(?<![a-z0-9_%+-]|[a-z0-9]\\.)${literal}(?![a-z0-9-]|\\.[a-z0-9])`);
+  return (conversation.messages ?? []).some((m) => whole.test(messageText(m).toLowerCase()));
 }
 
 type ConversationSummary = {

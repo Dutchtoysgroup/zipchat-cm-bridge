@@ -230,6 +230,9 @@ een Online-gesprek aan; met `ESCALATION_TARGET=robin` doet hij dat altijd. Hoe d
   klant in de chat typte (recente gesprekken op die bot, `findConversationByEmail`).
   Pas als dat ook niets oplevert, gaat de samenvatting van de assistent mee, in
   de taal van de klant (zo vragen de skills het).
+* **Alleen het eigen gesprek.** Een gesprek gaat pas mee als het opgegeven
+  e-mailadres erin voorkomt (als lead of in een bericht, `belongsToEmail`).
+  Anders zoekt de bridge op e-mailadres, net als bij een verkeerd id.
 * **Termijn.** De bot belooft "binnen 4 werkdagen" (app setting
   `RESPONSE_TIME_TEXT`), net als de bevestiging die Robin stuurt. Pas je die in
   Robin aan, zet dan ook deze setting gelijk.

@@ -57,7 +57,9 @@ export async function forwardToMarketing(input: MarketingInput): Promise<Marketi
     input.conversationId && input.chatId
       ? await zipchat.getConversation(input.conversationId, { chatId: input.chatId })
       : null;
-  const transcript = conv?.ok ? zipchat.formatTranscript(conv.data?.messages ?? []) : "";
+  // Alleen het gesprek van deze persoon zelf: het id komt van de assistent.
+  const eigenGesprek = !!conv?.ok && !!conv.data && zipchat.belongsToEmail(conv.data, input.email!);
+  const transcript = eigenGesprek ? zipchat.formatTranscript(conv?.data?.messages ?? []) : "";
 
   const name = input.name!.trim();
   const email = input.email!.trim();
@@ -79,7 +81,9 @@ export async function forwardToMarketing(input: MarketingInput): Promise<Marketi
       ? `\n--- Gespreksgeschiedenis ---\n\n${transcript}`
       : conv && !conv.ok
         ? "\nLET OP: de gespreksgeschiedenis kon niet opgehaald worden bij Zipchat."
-        : null,
+        : conv && !eigenGesprek
+          ? "\nLET OP: het e-mailadres komt niet voor in het opgegeven gesprek; dat gesprek is niet meegestuurd."
+          : null,
     "",
     `Beantwoorden gaat rechtstreeks naar ${email}.`,
   ]

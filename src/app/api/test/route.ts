@@ -58,6 +58,7 @@ export async function POST(req: Request) {
         email: body.email || "koppelingstest@dutchtoysgroup.com",
         reason: "Testescalatie vanuit het dashboard",
         channel: "webchat",
+        skipOwnerCheck: true,
       });
       return NextResponse.json({ ...result, conversationId: conversationId ?? "(geen)" });
     }
@@ -74,6 +75,7 @@ export async function POST(req: Request) {
         email: body.email || "koppelingstest@dutchtoysgroup.com",
         reason: "Testescalatie via e-mailkanaal",
         channel: "email",
+        skipOwnerCheck: true,
       });
       return NextResponse.json({ ...result, conversationId: conversationId ?? "(geen)" });
     }

@@ -43,7 +43,7 @@ const nepFetch = vi.fn(async (input: string | URL | Request, init?: RequestInit)
     sent.push(JSON.parse(String(init?.body)).message);
     return json({});
   }
-  return json({ conversation: { id: "100", messages: berichten } });
+  return json({ conversation: { id: "100", lead: { email: "jan@voorbeeld.nl" }, messages: berichten } });
 });
 
 async function stilleLiveSessie(conversationId: string) {
